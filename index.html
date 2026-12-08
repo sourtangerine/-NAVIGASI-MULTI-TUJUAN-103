@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Navigasi Multi-Tujuan 3D | Struktur Data &amp; Analisis Algoritma</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <main class="map-section">
+      <div id="map" aria-label="Peta 3D navigasi multi-tujuan"></div>
+      <div id="map-hint" class="map-hint">
+        Klik peta untuk menentukan <strong>Titik Jemput (P)</strong>
+      </div>
+    </main>
+
+    <aside class="side-panel" aria-label="Panel kontrol dan hasil rute">
+      <header class="panel-header">
+        <h1>Navigasi Multi-Tujuan</h1>
+        <p class="subtitle">
+          Klik pertama: <strong>Titik Jemput</strong>. Klik berikutnya: <strong>2–5 Tujuan</strong>.
+        </p>
+      </header>
+
+      <section class="utility-bar">
+        <button id="btn-demo" type="button" class="btn btn-secondary">
+          Load Demo
+        </button>
+        <button id="btn-toggle-3d" type="button" class="btn btn-secondary" aria-pressed="true">
+          Tampilan: 3D
+        </button>
+        <button id="btn-reset" type="button" class="btn btn-danger-outline" disabled>
+          Reset
+        </button>
+      </section>
+
+      <div id="status-banner" class="banner banner-info hidden" role="status"></div>
+      <div id="error-banner" class="banner banner-error hidden" role="alert"></div>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Daftar Titik</h2>
+          <span id="point-counter" class="badge">0 / 6 titik</span>
+        </div>
+        <ul id="points-list" class="points-list">
+          <li class="empty-state">Belum ada titik. Klik peta atau tekan Load Demo.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Pilih Mode Rute</h2>
+        <div class="mode-buttons">
+          <button id="btn-sequential" type="button" class="btn btn-primary" disabled>
+            Sesuai Urutan
+          </button>
+          <button id="btn-greedy" type="button" class="btn btn-primary" disabled>
+            Otomatis (Greedy)
+          </button>
+          <button id="btn-compare" type="button" class="btn btn-accent" disabled>
+            Bandingkan
+          </button>
+        </div>
+        <p id="validation-note" class="helper-text">
+          Tambahkan minimal 1 Titik Jemput dan 2 Tujuan untuk menghitung rute.
+        </p>
+      </section>
+
+      <section id="result-card" class="card hidden">
+        <div class="card-header">
+          <h2 id="result-title">Hasil Rute</h2>
+          <span id="result-total" class="badge badge-dark">0 m</span>
+        </div>
+        <p id="visit-order" class="visit-order"></p>
+
+        <div class="playback-bar">
+          <button id="btn-play-pause" type="button" class="btn btn-play" disabled>
+            Putar
+          </button>
+          <div class="playback-status">
+            <span id="animation-label">Animasi kendaraan siap</span>
+            <div class="progress-track">
+              <div id="animation-progress" class="progress-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <ul id="legs-list" class="legs-list"></ul>
+      </section>
+
+      <section id="compare-card" class="card hidden">
+        <h2>Perbandingan Rute</h2>
+        <div class="compare-grid">
+          <div class="compare-box">
+            <span class="compare-label">Sesuai Urutan</span>
+            <strong id="cmp-seq-total" class="compare-value">-</strong>
+            <span id="cmp-seq-order" class="compare-order">-</span>
+          </div>
+          <div class="compare-box">
+            <span class="compare-label">Otomatis (Greedy)</span>
+            <strong id="cmp-greedy-total" class="compare-value">-</strong>
+            <span id="cmp-greedy-order" class="compare-order">-</span>
+          </div>
+        </div>
+        <div id="cmp-diff" class="compare-diff"></div>
+        <p class="compare-legend">
+          Garis berwarna = rute <strong>Greedy</strong>, garis putus-putus abu-abu = rute <strong>Sesuai Urutan</strong>.
+        </p>
+      </section>
+    </aside>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="algorithm.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
