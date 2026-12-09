@@ -108,9 +108,29 @@ Karena itulah fitur **Bandingkan** selalu menghitung selisih secara objektif dan
 
 ---
 
-## Video Demo
+## Tampilan & Animasi (`xtras/`)
 
-<video src="./Video/Video.mp4" controls width="100%" preload="metadata">
-  Pemutar video tidak didukung di viewer ini. Buka atau unduh video langsung di
-  <a href="./Video/Video.mp4">Video/Video.mp4</a>.
+### 1. Tampilan Utama & Mode 3D
+
+- **Tampilan Utama**: Peta ITS Surabaya dengan panel kontrol untuk memilih titik, membandingkan rute, dan melihat jarak tiap segmen.
+  ![Tampilan Utama Aplikasi](./xtras/Main.png)
+
+- **Tampilan Peta 3D**: Kamera miring (`pitch: 55`) yang menampilkan bentuk gedung 3D (*fill-extrusion*) di sekitar rute.
+  ![Tampilan Peta 3D](./xtras/3D.png)
+
+### 2. Animasi Tombol & Pergerakan Kendaraan
+
+- **Klik Tombol `Putar` (`Click-nimation.gif`)**: Memulai animasi kendaraan langsung dari tombol **Putar** pada panel hasil rute.
+  ![Animasi Klik Tombol Putar](./xtras/Click-nimation.gif)
+
+- **Animasi Kendaraan (`Drive-nimation.gif`)**: Marker kendaraan bergerak halus mengikuti jalur rute dari titik jemput hingga tujuan akhir.
+  ![Animasi Kendaraan Berjalan](./xtras/Drive-nimation.gif)
+
+---
+
+## Video Demo Lengkap
+
+<video src="./xtras/Video.mp4" controls width="100%" preload="metadata">
+  Pemutar video tidak didukung di viewer ini. Buka atau unduh video demo lengkap di
+  <a href="./xtras/Video.mp4">xtras/Video.mp4</a>.
 </video>
