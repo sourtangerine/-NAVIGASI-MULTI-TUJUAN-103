@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+  <!-- === BAGIAN 1: Metadata & Pemuatan CSS Peta MapLibre === -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Navigasi Multi-Tujuan 3D | Struktur Data &amp; Analisis Algoritma</title>
@@ -12,6 +13,7 @@
 </head>
 <body>
   <div class="app-layout">
+    <!-- === BAGIAN 2: Area Peta 3D & Petunjuk Interaktif === -->
     <main class="map-section">
       <div id="map" aria-label="Peta 3D navigasi multi-tujuan"></div>
       <div id="map-hint" class="map-hint">
@@ -19,19 +21,22 @@
       </div>
     </main>
 
+    <!-- === BAGIAN 3: Panel Kontrol (Samping di Desktop, Bawah di Mobile) === -->
     <aside class="side-panel" aria-label="Panel kontrol dan hasil rute">
       <header class="panel-header">
+        <span class="course-tag">Struktur Data &amp; Analisis Algoritma</span>
         <h1>Navigasi Multi-Tujuan</h1>
         <p class="subtitle">
-          Klik pertama: <strong>Titik Jemput</strong>. Klik berikutnya: <strong>2–5 Tujuan</strong>.
+          Klik 1 untuk <strong>Titik Jemput (P)</strong>, lalu pilih <strong>2–5 Tujuan</strong>.
         </p>
       </header>
 
+      <!-- Tombol cepat: Demo ITS Surabaya, Toggle 2D/3D, dan Reset -->
       <section class="utility-bar">
-        <button id="btn-demo" type="button" class="btn btn-secondary">
+        <button id="btn-demo" type="button" class="btn btn-beige">
           Load Demo
         </button>
-        <button id="btn-toggle-3d" type="button" class="btn btn-secondary" aria-pressed="true">
+        <button id="btn-toggle-3d" type="button" class="btn btn-beige" aria-pressed="true">
           Tampilan: 3D
         </button>
         <button id="btn-reset" type="button" class="btn btn-danger-outline" disabled>
@@ -39,12 +44,17 @@
         </button>
       </section>
 
-      <div id="status-banner" class="banner banner-info hidden" role="status"></div>
+      <!-- Banner Loading dan Pesan Error dari OSRM -->
+      <div id="status-banner" class="banner banner-info hidden" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="status-text">Memuat rute...</span>
+      </div>
       <div id="error-banner" class="banner banner-error hidden" role="alert"></div>
 
+      <!-- Langkah 1: Daftar Titik Terpilih -->
       <section class="card">
         <div class="card-header">
-          <h2>Daftar Titik</h2>
+          <h2><span class="step-pill">1</span> Daftar Titik</h2>
           <span id="point-counter" class="badge">0 / 6 titik</span>
         </div>
         <ul id="points-list" class="points-list">
@@ -52,8 +62,9 @@
         </ul>
       </section>
 
+      <!-- Langkah 2: Pilihan Mode Rute -->
       <section class="card">
-        <h2>Pilih Mode Rute</h2>
+        <h2><span class="step-pill">2</span> Pilih Mode Rute</h2>
         <div class="mode-buttons">
           <button id="btn-sequential" type="button" class="btn btn-primary" disabled>
             Sesuai Urutan
@@ -70,10 +81,11 @@
         </p>
       </section>
 
+      <!-- Langkah 3: Hasil Rute, Animasi Kendaraan, & Jarak per Segmen -->
       <section id="result-card" class="card hidden">
         <div class="card-header">
           <h2 id="result-title">Hasil Rute</h2>
-          <span id="result-total" class="badge badge-dark">0 m</span>
+          <span id="result-total" class="badge badge-blue">0 m</span>
         </div>
         <p id="visit-order" class="visit-order"></p>
 
@@ -92,15 +104,16 @@
         <ul id="legs-list" class="legs-list"></ul>
       </section>
 
+      <!-- Langkah 4: Perbandingan Mode Sesuai Urutan vs Greedy -->
       <section id="compare-card" class="card hidden">
         <h2>Perbandingan Rute</h2>
         <div class="compare-grid">
-          <div class="compare-box">
+          <div id="cmp-seq-box" class="compare-box">
             <span class="compare-label">Sesuai Urutan</span>
             <strong id="cmp-seq-total" class="compare-value">-</strong>
             <span id="cmp-seq-order" class="compare-order">-</span>
           </div>
-          <div class="compare-box">
+          <div id="cmp-greedy-box" class="compare-box">
             <span class="compare-label">Otomatis (Greedy)</span>
             <strong id="cmp-greedy-total" class="compare-value">-</strong>
             <span id="cmp-greedy-order" class="compare-order">-</span>
@@ -108,12 +121,13 @@
         </div>
         <div id="cmp-diff" class="compare-diff"></div>
         <p class="compare-legend">
-          Garis berwarna = rute <strong>Greedy</strong>, garis putus-putus abu-abu = rute <strong>Sesuai Urutan</strong>.
+          Garis berwarna = rute <strong>Greedy</strong>, garis putus-putus biru tua = rute <strong>Sesuai Urutan</strong>.
         </p>
       </section>
     </aside>
   </div>
 
+  <!-- === BAGIAN 4: Pemuatan Library MapLibre & Script Aplikasi === -->
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="algorithm.js"></script>
   <script src="app.js"></script>

@@ -1,18 +1,39 @@
+/* ==========================================================================
+   style.css — Tema Beige & Biru untuk Aplikasi Navigasi Multi-Tujuan 3D
+   BAGIAN 1: Variabel Warna (Beige & Blue) & Reset Dasar
+   BAGIAN 2: Tata Letak Utama (Peta + Panel Samping/Bawah Responsif)
+   BAGIAN 3: Komponen Tombol, Banner Status, & Kartu Langkah
+   BAGIAN 4: Daftar Titik, Segmen Rute, Animasi & Perbandingan
+   BAGIAN 5: Marker Peta & Responsif Mobile
+   ========================================================================== */
+
+/* === BAGIAN 1: Variabel Warna (Beige & Blue) & Reset Dasar === */
 :root {
-  --bg: #f1f5f9;
-  --surface: #ffffff;
-  --surface-alt: #f8fafc;
-  --text: #0f172a;
-  --text-muted: #475569;
-  --border: #cbd5e1;
-  --primary: #1d4ed8;
-  --primary-hover: #1e40af;
-  --accent: #0f766e;
-  --accent-hover: #115e59;
+  --bg-beige: #f3ece1;
+  --surface-cream: #fbf8f3;
+  --surface-card: #f5efe4;
+  --surface-white: #ffffff;
+  --border-warm: #dcd0be;
+
+  --blue-950: #0f2347;
+  --blue-900: #163060;
+  --blue-800: #1e3a8a;
+  --blue-700: #1d4ed8;
+  --blue-600: #2563eb;
+  --blue-100: #dbeafe;
+  --blue-50: #eff6ff;
+
+  --text-main: #0f2347;
+  --text-muted: #4b5565;
+
+  --pickup-color: #0369a1;
+  --dest-color: #1e3a8a;
   --danger: #b91c1c;
-  --pickup: #059669;
-  --destination: #1d4ed8;
-  --shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+  --danger-bg: #fef2f2;
+  --danger-border: #fca5a5;
+
+  --shadow-soft: 0 4px 16px rgba(15, 35, 71, 0.08);
+  --shadow-marker: 0 3px 10px rgba(15, 35, 71, 0.35);
 }
 
 * {
@@ -25,10 +46,11 @@ body {
   padding: 0;
   height: 100%;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: var(--text);
-  background: var(--bg);
+  color: var(--text-main);
+  background: var(--bg-beige);
 }
 
+/* === BAGIAN 2: Tata Letak Utama (Peta + Panel Samping) === */
 .app-layout {
   display: flex;
   height: 100vh;
@@ -50,25 +72,27 @@ body {
 
 .map-hint {
   position: absolute;
-  top: 12px;
-  left: 12px;
+  top: 14px;
+  left: 14px;
   z-index: 5;
-  background: rgba(15, 23, 42, 0.92);
-  color: #ffffff;
-  padding: 8px 12px;
-  border-radius: 8px;
+  background: rgba(15, 35, 71, 0.92);
+  color: var(--surface-cream);
+  border: 1px solid rgba(219, 234, 254, 0.25);
+  padding: 9px 14px;
+  border-radius: 10px;
   font-size: 0.85rem;
-  max-width: calc(100% - 72px);
-  box-shadow: var(--shadow);
+  line-height: 1.35;
+  max-width: calc(100% - 76px);
+  box-shadow: var(--shadow-soft);
   pointer-events: none;
 }
 
 .side-panel {
-  width: 390px;
+  width: 405px;
   max-width: 100%;
   height: 100%;
-  background: var(--surface);
-  border-left: 1px solid var(--border);
+  background: var(--surface-cream);
+  border-left: 1px solid var(--border-warm);
   padding: 16px;
   overflow-y: auto;
   display: flex;
@@ -76,33 +100,63 @@ body {
   gap: 12px;
 }
 
+.panel-header {
+  background: linear-gradient(135deg, var(--blue-950), var(--blue-800));
+  color: var(--surface-cream);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-soft);
+}
+
+.course-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(243, 236, 225, 0.18);
+  color: var(--bg-beige);
+  padding: 3px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
 .panel-header h1 {
   margin: 0 0 4px;
-  font-size: 1.25rem;
-  color: var(--text);
+  font-size: 1.22rem;
+  color: #ffffff;
 }
 
 .subtitle {
   margin: 0;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  line-height: 1.4;
+  font-size: 0.83rem;
+  color: var(--blue-100);
+  line-height: 1.45;
 }
 
+/* === BAGIAN 3: Komponen Tombol, Banner Status, & Kartu === */
 .utility-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
   gap: 8px;
-  flex-wrap: wrap;
 }
 
 .btn {
   border: none;
-  border-radius: 8px;
+  border-radius: 9px;
   padding: 9px 12px;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, opacity 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.16s ease, transform 0.1s ease, opacity 0.16s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn:disabled {
@@ -111,87 +165,110 @@ body {
 }
 
 .btn-primary {
-  background: var(--primary);
+  background: var(--blue-800);
   color: #ffffff;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--primary-hover);
+  background: var(--blue-950);
 }
 
 .btn-accent {
-  background: var(--accent);
+  background: var(--blue-600);
   color: #ffffff;
 }
 
 .btn-accent:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--blue-700);
 }
 
-.btn-secondary {
-  background: #e2e8f0;
-  color: var(--text);
-  flex: 1;
+.btn-beige {
+  background: var(--surface-card);
+  color: var(--blue-950);
+  border: 1px solid var(--border-warm);
 }
 
-.btn-secondary:hover:not(:disabled) {
-  background: #cbd5e1;
+.btn-beige:hover:not(:disabled) {
+  background: #eadfce;
 }
 
 .btn-danger-outline {
-  background: #ffffff;
+  background: var(--surface-white);
   color: var(--danger);
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--danger-border);
 }
 
 .btn-danger-outline:hover:not(:disabled) {
-  background: #fef2f2;
+  background: var(--danger-bg);
 }
 
 .btn-play {
-  background: #0f172a;
-  color: #ffffff;
-  min-width: 78px;
+  background: var(--blue-950);
+  color: var(--surface-cream);
+  min-width: 84px;
 }
 
 .btn-play:hover:not(:disabled) {
-  background: #1e293b;
+  background: var(--blue-800);
 }
 
 .btn.is-active {
-  outline: 3px solid #93c5fd;
+  box-shadow: 0 0 0 3px var(--blue-100), inset 0 0 0 1px #ffffff;
 }
 
 .banner {
   padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 500;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .banner-info {
-  background: #dbeafe;
-  color: #1e3a8a;
-  border: 1px solid #93c5fd;
+  background: var(--blue-50);
+  color: var(--blue-950);
+  border: 1px solid #bfdbfe;
 }
 
 .banner-error {
-  background: #fee2e2;
+  background: var(--danger-bg);
   color: #991b1b;
-  border: 1px solid #fca5a5;
+  border: 1px solid var(--danger-border);
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #93c5fd;
+  border-top-color: var(--blue-800);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .card {
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-warm);
+  border-radius: 12px;
   padding: 12px;
+  box-shadow: 0 2px 6px rgba(15, 35, 71, 0.04);
 }
 
 .card h2 {
   margin: 0 0 8px;
-  font-size: 0.95rem;
-  color: var(--text);
+  font-size: 0.94rem;
+  color: var(--blue-950);
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .card-header {
@@ -206,18 +283,33 @@ body {
   margin: 0;
 }
 
-.badge {
-  background: #e2e8f0;
-  color: var(--text);
-  font-size: 0.78rem;
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--blue-800);
+  color: #ffffff;
+  font-size: 0.72rem;
   font-weight: 700;
-  padding: 3px 8px;
+}
+
+.badge {
+  background: var(--bg-beige);
+  color: var(--blue-950);
+  border: 1px solid var(--border-warm);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 9px;
   border-radius: 999px;
 }
 
-.badge-dark {
-  background: #0f172a;
-  color: #ffffff;
+.badge-blue {
+  background: var(--blue-950);
+  color: var(--surface-cream);
+  border-color: var(--blue-950);
 }
 
 .mode-buttons {
@@ -236,6 +328,7 @@ body {
   color: var(--text-muted);
 }
 
+/* === BAGIAN 4: Daftar Titik, Segmen Rute, Animasi & Perbandingan === */
 .points-list,
 .legs-list {
   list-style: none;
@@ -252,9 +345,9 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  background: var(--surface);
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  background: var(--surface-white);
+  border: 1px solid #e7decb;
+  border-radius: 9px;
   padding: 7px 10px;
   font-size: 0.84rem;
 }
@@ -281,33 +374,36 @@ body {
 }
 
 .point-badge.pickup {
-  background: var(--pickup);
+  background: var(--pickup-color);
 }
 
 .point-badge.destination {
-  background: var(--destination);
+  background: var(--dest-color);
 }
 
 .point-coords {
   color: var(--text-muted);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
 .empty-state {
   color: var(--text-muted);
-  font-size: 0.84rem;
-  padding: 4px 0;
+  font-size: 0.83rem;
+  padding: 6px 8px;
+  background: var(--surface-white);
+  border: 1px dashed var(--border-warm);
+  border-radius: 8px;
 }
 
 .visit-order {
   margin: 0 0 8px;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid #e2e8f0;
-  padding: 7px 10px;
+  color: var(--blue-950);
+  background: var(--blue-50);
+  border: 1px solid #bfdbfe;
+  padding: 8px 10px;
   border-radius: 8px;
 }
 
@@ -317,9 +413,9 @@ body {
   gap: 10px;
   margin-bottom: 10px;
   padding: 8px 10px;
-  background: var(--surface);
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  background: var(--surface-white);
+  border: 1px solid #e7decb;
+  border-radius: 9px;
 }
 
 .playback-status {
@@ -334,8 +430,8 @@ body {
 
 .progress-track {
   width: 100%;
-  height: 6px;
-  background: #e2e8f0;
+  height: 7px;
+  background: var(--bg-beige);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -343,7 +439,7 @@ body {
 .progress-fill {
   width: 0%;
   height: 100%;
-  background: #0f172a;
+  background: linear-gradient(90deg, var(--blue-800), var(--blue-600));
   transition: width 0.05s linear;
 }
 
@@ -356,6 +452,7 @@ body {
 
 .leg-distance {
   font-weight: 700;
+  color: var(--blue-950);
   white-space: nowrap;
 }
 
@@ -366,24 +463,29 @@ body {
 }
 
 .compare-box {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  background: var(--surface-white);
+  border: 1px solid var(--border-warm);
+  border-radius: 9px;
   padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
+.compare-box.is-winner {
+  background: var(--blue-50);
+  border-color: var(--blue-600);
+}
+
 .compare-label {
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   color: var(--text-muted);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .compare-value {
-  font-size: 1.05rem;
-  color: var(--text);
+  font-size: 1.06rem;
+  color: var(--blue-950);
 }
 
 .compare-order {
@@ -393,12 +495,12 @@ body {
 
 .compare-diff {
   margin-top: 8px;
-  background: #ecfeff;
-  border: 1px solid #a5f3fc;
-  color: #155e75;
-  padding: 8px 10px;
+  background: var(--blue-100);
+  border: 1px solid #93c5fd;
+  color: var(--blue-950);
+  padding: 9px 10px;
   border-radius: 8px;
-  font-size: 0.84rem;
+  font-size: 0.83rem;
   font-weight: 600;
 }
 
@@ -408,38 +510,37 @@ body {
   color: var(--text-muted);
 }
 
-/* Marker titik jemput & tujuan pada peta */
+/* === BAGIAN 5: Marker Peta & Responsif Mobile === */
 .map-marker {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 999px;
-  border: 2px solid #ffffff;
+  border: 2.5px solid var(--surface-cream);
   color: #ffffff;
   font-weight: 700;
   font-size: 0.85rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.38);
+  box-shadow: var(--shadow-marker);
 }
 
 .map-marker.pickup {
-  background: var(--pickup);
+  background: var(--pickup-color);
 }
 
 .map-marker.destination {
-  background: var(--destination);
+  background: var(--dest-color);
 }
 
-/* Marker kendaraan yang bergerak sepanjang rute */
 .vehicle-marker {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
-  background: #0f172a;
-  color: #facc15;
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.45);
+  background: var(--blue-950);
+  color: #fde68a;
+  border: 2.5px solid var(--surface-cream);
+  box-shadow: var(--shadow-marker);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -449,21 +550,20 @@ body {
   display: none !important;
 }
 
-/* Tata letak responsif: panel bawah pada layar mobile */
 @media (max-width: 767px) {
   .app-layout {
     flex-direction: column;
   }
 
   .map-section {
-    height: 48vh;
+    height: 46vh;
     flex: none;
   }
 
   .side-panel {
     width: 100%;
-    height: 52vh;
+    height: 54vh;
     border-left: none;
-    border-top: 1px solid var(--border);
+    border-top: 2px solid var(--border-warm);
   }
 }

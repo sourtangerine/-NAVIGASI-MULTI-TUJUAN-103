@@ -1,55 +1,67 @@
-# Navigasi Multi-Tujuan (Peta 3D)
+# Navigasi Multi-Tujuan 3D
 
-Aplikasi web **Navigasi Multi-Tujuan** berbasis peta 3D untuk mata kuliah **Struktur Data dan Analisis Algoritma**. Aplikasi ini membandingkan pencarian rute secara berurutan (*Sequential*) dengan algoritma **Greedy (Nearest Neighbor)** menggunakan jarak jalan nyata dari server publik OSRM.
+Aplikasi peta 3D sederhana untuk menentukan urutan kunjungan dari **1 Titik Jemput** ke **2–5 Titik Tujuan** di sekitar kampus **ITS Surabaya** (*Mata Kuliah Struktur Data & Analisis Algoritma*).
 
-## Penjelasan Proyek
-
-Pengguna memilih satu **Titik Jemput (`P`)** dan **2 sampai 5 Titik Tujuan (`1`–`5`)** langsung di atas peta 3D kawasan **ITS Surabaya** (atau memuat titik contoh melalui tombol **Load Demo**).
-
-Fitur utama aplikasi:
-- **Mode `Sesuai Urutan`**: mengunjungi tujuan sesuai urutan klik (`Jemput → 1 → 2 → ... → N`).
-- **Mode `Otomatis (Greedy)`**: dari posisi saat ini, selalu memilih tujuan terdekat yang belum dikunjungi berdasarkan matriks jarak jalan (`OSRM /table`), diimplementasikan langsung di `algorithm.js` tanpa menggunakan `OSRM /trip`.
-- **Mode `Bandingkan`**: menampilkan total jarak kedua mode secara berdampingan beserta selisihnya.
-- **Visualisasi 3D & Animasi**: peta dengan kemiringan `pitch: 55`, bangunan 3D (`fill-extrusion`), kontrol rotasi & zoom, tombol ganti tampilan `2D / 3D`, warna berbeda untuk setiap segmen (*leg*), serta animasi kendaraan (`Putar / Jeda`) sepanjang rute.
-
-### Teknologi yang Digunakan
-- HTML, CSS, dan JavaScript murni (`index.html`, `style.css`, `app.js`, `algorithm.js`) tanpa framework atau build step.
-- [MapLibre GL JS](https://maplibre.org/) (CDN) dengan gaya peta OpenFreeMap Liberty (`https://tiles.openfreemap.org/styles/liberty`).
-- [OSRM Public Server](https://router.project-osrm.org/) untuk matriks jarak (`/table`) dan geometri rute jalan (`/route`).
+> **Ringkasan Singkat (TL;DR):**  
+> Anda menandai titik jemput dan beberapa tujuan di peta, lalu membandingkan dua cara memilih urutan perjalanan:
+> 1. **Sesuai Urutan**: datang sesuai urutan klik Anda.
+> 2. **Otomatis (Greedy)**: dari posisi sekarang, selalu memilih tujuan terdekat berikutnya berdasarkan jarak jalan nyata.
 
 ---
 
-## Cara Menjalankan
+## Fitur Utama
 
-Karena aplikasi ini hanya berisi file statis, jalankan menggunakan server HTTP lokal sederhana di dalam folder proyek:
-
-1. Menggunakan Node.js (`npx serve`):
-   ```bash
-   npx serve .
-   ```
-2. Atau menggunakan Python 3:
-   ```bash
-   python -m http.server 8000
-   ```
-3. Atau menggunakan ekstensi **Live Server** di VS Code (`Open with Live Server` pada `index.html`).
-4. Buka URL lokal yang muncul di browser (misalnya `http://localhost:8000`) dan pastikan koneksi internet aktif untuk memuat peta OpenFreeMap serta data rute OSRM.
+- **Pilih Titik di Peta**: Klik ke-1 menentukan **Titik Jemput (`P`)**, klik berikutnya menambah **2–5 Tujuan (`1`–`5`)**.
+- **Tombol `Load Demo`**: Langsung mengisi contoh titik di sekitar ITS Surabaya untuk demo cepat.
+- **Tiga Mode Perhitungan**:
+  - `Sesuai Urutan`: mengunjungi tujuan persis sesuai urutan klik.
+  - `Otomatis (Greedy)`: selalu memilih tujuan belum dikunjungi yang jarak jalannya paling dekat.
+  - `Bandingkan`: menampilkan total jarak kedua mode berdampingan beserta selisihnya.
+- **Peta 3D & Animasi Kendaraan**: Peta miring 3D dengan gedung 3D, tombol ganti tampilan `2D / 3D`, garis warna berbeda tiap segmen, serta tombol `Putar / Jeda` untuk melihat kendaraan berjalan sepanjang rute.
 
 ---
 
-## Langkah Algoritma Greedy (dengan Contoh Kecil)
+## Cara Menjalankan Aplikasi
 
-Algoritma yang digunakan adalah **Greedy Nearest Neighbor**:
+Aplikasi ini hanya memakai **HTML, CSS, dan JavaScript murni** (tanpa framework, tanpa build, tanpa API key).
 
-1. Mulai dari **Titik Jemput (`P`)**, tandai `P` sebagai sudah dikunjungi (`visited[0] = true`).
-2. Selama masih ada tujuan yang belum dikunjungi:
-   - Periksa seluruh tujuan yang `visited[j] == false`.
-   - Pilih tujuan `j` dengan jarak jalan terkecil dari posisi saat ini (`distanceMatrix[current][j]`).
-   - Tandai `j` sebagai sudah dikunjungi, masukkan ke urutan kunjungan, lalu pindah ke `j`.
-3. Ulangi sampai semua tujuan dikunjungi.
+1. Buka terminal di dalam folder proyek `-NAVIGASI-MULTI-TUJUAN-103`.
+2. Jalankan salah satu perintah berikut:
+   - **Windows PowerShell** (gunakan `npx.cmd` agar tidak terblokir *Execution Policy*):
+     ```powershell
+     npx.cmd serve .
+     ```
+   - **Atau pakai ekstensi VS Code**: klik kanan `index.html` → **Open with Live Server**.
+3. Buka alamat lokal yang muncul di browser (misalnya `http://localhost:3000`) dengan koneksi internet aktif untuk memuat peta dan data rute jalan.
 
-### Contoh Perhitungan Kecil
+---
 
-Misalkan terdapat Titik Jemput `P` dan 3 tujuan (`1`, `2`, `3`) dengan matriks jarak jalan (dalam meter):
+## Struktur File & Bagian Kode (Untuk Demo)
+
+Setiap file sudah diberi pembatas `BAGIAN 1`, `BAGIAN 2`, dan seterusnya agar mudah dijelaskan langkah demi langkah saat presentasi:
+
+| File | Peran | Pembagian untuk Demo |
+| :--- | :--- | :--- |
+| `index.html` | Kerangka halaman | **Bagian 1–4**: Metadata, area peta, panel kontrol, & pemuatan script |
+| `style.css` | Tampilan beige & biru | **Bagian 1–5**: Tema warna, tata letak responsif, tombol, kartu hasil, & marker |
+| `algorithm.js` | Logika rute (inti kuliah) | **Bagian 1–4**: Sequential, Greedy, ringkasan & perbandingan, interpolasi animasi |
+| `app.js` | Peta 3D & interaksi | **Bagian 1–6**: State, peta 3D, API OSRM, mode rute, UI, & animasi kendaraan |
+| `Panduan_Demo_dan_Penjelasan.pdf` | Bahan presentasi | **TL;DR**, penjelasan detail non-teknis & teknis, dan bedah kode per bagian |
+
+---
+
+## Cara Kerja Algoritma Greedy (Contoh Sederhana)
+
+Algoritma yang dipakai adalah **Greedy Nearest Neighbor** (pilih yang terdekat dulu):
+
+1. Mulai dari **Titik Jemput (`P`)** dan tandai `P` sebagai sudah dikunjungi.
+2. Lihat semua tujuan yang **belum dikunjungi**.
+3. Pilih tujuan dengan **jarak jalan paling pendek** dari posisi saat ini.
+4. Pindah ke tujuan tersebut, tandai sudah dikunjungi, lalu ulangi sampai semua tujuan selesai.
+
+### Contoh Kecil
+
+Misalkan jarak antar titik (dalam meter) adalah sebagai berikut:
 
 | Dari \ Ke | P | 1 | 2 | 3 |
 | :--- | :---: | :---: | :---: | :---: |
@@ -58,52 +70,45 @@ Misalkan terdapat Titik Jemput `P` dan 3 tujuan (`1`, `2`, `3`) dengan matriks j
 | **2** | 200 | 300 | 0 | 400 |
 | **3** | 800 | 150 | 400 | 0 |
 
-- **Mode `Sesuai Urutan`**:
-  - Urutan: `P → 1 → 2 → 3`
-  - Total jarak: $500 + 300 + 400 = \mathbf{1200\text{ m}}$
-- **Mode `Otomatis (Greedy)`**:
-  - Dari `P`, tujuan belum dikunjungi: `1` (500 m), `2` (200 m), `3` (800 m) → pilih **`2`** (200 m).
-  - Dari `2`, tujuan belum dikunjungi: `1` (300 m), `3` (400 m) → pilih **`1`** (300 m).
-  - Dari `1`, tersisa **`3`** (150 m) → pilih **`3`** (150 m).
-  - Urutan: `P → 2 → 1 → 3`
-  - Total jarak: $200 + 300 + 150 = \mathbf{650\text{ m}}$ (lebih hemat 550 m).
+- **Sesuai Urutan (`P → 1 → 2 → 3`)**: $500 + 300 + 400 = \mathbf{1200\text{ m}}$
+- **Otomatis Greedy**:
+  - Dari `P`: terdekat adalah **`2`** (`200 m`)
+  - Dari `2`: terdekat adalah **`1`** (`300 m`)
+  - Dari `1`: tersisa **`3`** (`150 m`)
+  - Urutan **`P → 2 → 1 → 3`**: $200 + 300 + 150 = \mathbf{650\text{ m}}$ (hemat `550 m`)
 
 ---
 
 ## Analisis Kompleksitas
 
-Misalkan $N$ adalah jumlah seluruh titik ($1\text{ titik jemput} + K\text{ tujuan}$, dengan $N \le 6$ pada aplikasi ini):
+Jika $N$ adalah jumlah total titik ($1\text{ jemput} + \text{jumlah tujuan}$):
 
-- **Kompleksitas Waktu (*Time Complexity*)**:
-  - `calculateGreedyOrder`: terdapat perulangan luar sebanyak $N - 1$ langkah, dan di setiap langkah memeriksa hingga $N - 1$ kandidat titik yang belum dikunjungi, sehingga kompleksitas waktunya adalah **$O(N^2)$**.
-  - `calculateSequentialOrder` dan `buildRouteSummary`: berjalan linear sebanyak jumlah titik/segmen, yaitu **$O(N)$**.
-- **Kompleksitas Ruang (*Space Complexity*)**:
-  - Penyimpanan matriks jarak dari OSRM `/table` berukuran $N \times N$ membutuhkan ruang **$O(N^2)$**.
-  - Array `visited` dan `order` membutuhkan ruang tambahan **$O(N)$**.
+- **Kompleksitas Waktu**: **$O(N^2)$**  
+  Pada setiap langkah ($N - 1$ kali), algoritma memeriksa seluruh kandidat tujuan yang belum dikunjungi (hingga $N - 1$ titik) untuk mencari jarak minimum.
+- **Kompleksitas Ruang**: **$O(N^2)$**  
+  Untuk menyimpan matriks jarak berukuran $N \times N$ dari server OSRM, ditambah array `visited` dan `order` berukuran $O(N)$.
 
 ---
 
-## Mengapa Greedy Tidak Selalu Optimal?
+## Mengapa Greedy Tidak Selalu Paling Pendek?
 
-Algoritma Greedy hanya mengambil keputusan **terbaik secara lokal** pada setiap langkah (memilih titik terdekat saat itu) tanpa melihat konsekuensi jarak pada langkah-langkah berikutnya. Karena itu, Greedy **tidak menjamin solusi optimal global** (masalah *Traveling Salesperson / Shortest Hamiltonian Path* bersifat NP-Hard).
+Greedy hanya memilih langkah **terdekat saat ini** tanpa memperhitungkan jarak yang tersisa setelahnya. Akibatnya, pilihan awal yang tampak dekat bisa memaksa perjalanan jauh di langkah berikutnya.
 
-### Contoh Kasus (Counterexample)
+### Contoh Kasus (Greedy Kalah dari Sesuai Urutan)
 
-Misalkan jarak antar titik (`P`, `A`, `B`) adalah sebagai berikut:
-- `P → A` = **100 m**
-- `P → B` = **120 m**
-- `B → A` = **150 m**
-- `A → B` = **500 m** (misalnya karena jalan satu arah / memutar)
+Misalkan jarak jalan antar titik `P`, `A`, dan `B` (dengan jalan satu arah/memutar):
+- `P → A` = `100 m`, `A → B` = `500 m`
+- `P → B` = `120 m`, `B → A` = `150 m`
 
-Hasilnya:
-- **Greedy**: dari `P` memilih `A` karena `100 m < 120 m`, lalu terpaksa menempuh `A → B` sejauh `500 m`. Total = $100 + 500 = \mathbf{600\text{ m}}$.
-- **Rute `P → B → A`**: menempuh `120 m + 150 m` = $\mathbf{270\text{ m}}$.
+Maka:
+- **Greedy** memilih `P → A` (`100 m`) lalu `A → B` (`500 m`) → Total **`600 m`**.
+- **Urutan `P → B → A`** menempuh `120 m + 150 m` → Total **`270 m`**.
 
-Pada kondisi seperti ini, mode **Sesuai Urutan** (`P → B → A`) justru menghasilkan total jarak lebih pendek daripada **Greedy**. Fitur **Bandingkan** di aplikasi selalu menghitung selisih secara objektif tanpa mengasumsikan Greedy selalu menang.
+Karena itulah fitur **Bandingkan** selalu menghitung selisih secara objektif dan bisa menampilkan bahwa **Sesuai Urutan** lebih pendek pada kondisi tertentu.
 
 ---
 
 ## Video Demo
 
 > **Placeholder Video Demo:**  
-> _Tambahkan tautan atau embed rekaman demo aplikasi Anda di sini (misalnya tautan YouTube / Google Drive setelah merekam alur Load Demo, Sesuai Urutan, Otomatis Greedy, Bandingkan, toggle 2D/3D, dan animasi kendaraan)._
+> _Tambahkan tautan atau sematkan video rekaman demo Anda di sini (menunjukkan Load Demo, Sesuai Urutan, Otomatis Greedy, Bandingkan, toggle 2D/3D, dan animasi kendaraan)._

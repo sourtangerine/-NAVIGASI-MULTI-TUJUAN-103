@@ -1,9 +1,21 @@
 /**
- * app.js
- * Mengatur peta 3D MapLibre, klik pengguna, permintaan ke server OSRM,
- * animasi kendaraan sepanjang rute, serta pembaruan antarmuka pengguna.
+ * ============================================================================
+ * app.js — Pengendali Peta 3D, OSRM API, Animasi & Tampilan UI
+ * ============================================================================
+ * Dibagi menjadi 6 bagian agar mudah dipresentasikan saat demo:
+ * - BAGIAN 1: Konfigurasi, Titik Demo ITS, & State Aplikasi
+ * - BAGIAN 2: Peta 3D MapLibre, Bangunan 3D, & Toggle 2D/3D
+ * - BAGIAN 3: Permintaan Data Jalan ke Server OSRM (/table & /route)
+ * - BAGIAN 4: Eksekusi Mode Rute (Sesuai Urutan, Greedy, & Bandingkan)
+ * - BAGIAN 5: Pembaruan UI Panel, Marker, & Garis Rute Berwarna
+ * - BAGIAN 6: Animasi Kendaraan (Play/Pause) & Event Klik Pengguna
+ * ============================================================================
  */
 
+/* === BAGIAN 1: Konfigurasi, Titik Demo ITS, & State Aplikasi ===
+ * Poin demo: Menyimpan pengaturan peta, palet warna tiap segmen jalan,
+ * titik contoh di sekitar ITS Surabaya, serta seluruh state aktif aplikasi.
+ */
 const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 const OSRM_BASE_URL = "https://router.project-osrm.org";
 const ITS_CENTER = [112.7947, -7.2817]; // [longitude, latitude] area kampus ITS Surabaya
@@ -11,11 +23,11 @@ const MAX_DESTINATIONS = 5;
 const PITCH_3D = 55;
 const BEARING_3D = -15;
 
-// Warna kontras tinggi untuk membedakan tiap segmen (leg) perjalanan.
-const LEG_COLORS = ["#e11d48", "#2563eb", "#d97706", "#7c3aed", "#059669"];
+// Warna kontras tinggi untuk membedakan tiap segmen (leg) rute dan cocok dengan daftar panel.
+const LEG_COLORS = ["#1d4ed8", "#0284c7", "#d97706", "#7c3aed", "#0d9488"];
 
-// Titik demo di sekitar kampus ITS Surabaya.
-// Urutan klik sengaja dibuat menyilang agar perbedaan mode Sesuai Urutan dan Greedy terlihat jelas.
+// Titik demo di sekitar kampus ITS Surabaya; urutan klik sengaja menyilang agar
+// perbedaan antara mode Sesuai Urutan dan Greedy mudah terlihat saat demo.
 const DEMO_POINTS = {
   pickup: { label: "Bundaran ITS (Jemput)", lng: 112.79047, lat: -7.27931 },
   destinations: [
@@ -26,7 +38,6 @@ const DEMO_POINTS = {
   ]
 };
 
-// State utama aplikasi yang menyimpan seluruh data aktif.
 const state = {
   pickup: null,
   destinations: [],
@@ -49,10 +60,10 @@ const state = {
   }
 };
 
-// Referensi elemen HTML pada panel kontrol.
 const ui = {
   mapHint: document.getElementById("map-hint"),
   statusBanner: document.getElementById("status-banner"),
+  statusText: document.getElementById("status-text"),
   errorBanner: document.getElementById("error-banner"),
   pointCounter: document.getElementById("point-counter"),
   pointsList: document.getElementById("points-list"),
@@ -72,6 +83,8 @@ const ui = {
   visitOrder: document.getElementById("visit-order"),
   legsList: document.getElementById("legs-list"),
   compareCard: document.getElementById("compare-card"),
+  cmpSeqBox: document.getElementById("cmp-seq-box"),
+  cmpGreedyBox: document.getElementById("cmp-greedy-box"),
   cmpSeqTotal: document.getElementById("cmp-seq-total"),
   cmpSeqOrder: document.getElementById("cmp-seq-order"),
   cmpGreedyTotal: document.getElementById("cmp-greedy-total"),
@@ -79,7 +92,10 @@ const ui = {
   cmpDiff: document.getElementById("cmp-diff")
 };
 
-// Inisialisasi peta MapLibre dengan kamera miring 3D (pitch ~55) dan kontrol rotasi/zoom.
+/* === BAGIAN 2: Peta 3D MapLibre, Bangunan 3D, & Toggle 2D/3D ===
+ * Poin demo: Menginisialisasi peta OpenFreeMap Liberty dengan pitch 55 derajat,
+ * kontrol zoom/rotasi bawaan, layer bangunan 3D, dan tombol ganti mode 2D/3D.
+ */
 const map = new maplibregl.Map({
   container: "map",
   style: MAP_STYLE_URL,
@@ -93,26 +109,7 @@ const map = new maplibregl.Map({
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
 
 /**
- * Menggabungkan titik jemput dan semua tujuan menjadi satu daftar terurut.
- * Indeks 0 = Titik Jemput, indeks 1..N = Tujuan 1..N.
- */
-function getAllPoints() {
-  if (!state.pickup) {
-    return [];
-  }
-  return [state.pickup, ...state.destinations];
-}
-
-/**
- * Menghasilkan label singkat untuk titik berdasarkan indeksnya ("Jemput" atau "Tujuan X").
- */
-function getPointShortName(index) {
-  return index === 0 ? "Jemput" : `Tujuan ${index}`;
-}
-
-/**
- * Menemukan layer bangunan 3D (fill-extrusion) pada style peta Liberty,
- * atau membuat layer fallback jika belum tersedia di style.
+ * Mengaktifkan layer bangunan 3D (fill-extrusion) dari style Liberty atau fallback.
  */
 function setup3DBuildingsLayer() {
   state.mapLoaded = true;
@@ -129,10 +126,10 @@ function setup3DBuildingsLayer() {
       "source-layer": "building",
       minzoom: 14,
       paint: {
-        "fill-extrusion-color": "#cbd5e1",
+        "fill-extrusion-color": "#d6cbb8",
         "fill-extrusion-height": ["coalesce", ["get", "render_height"], 10],
         "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-        "fill-extrusion-opacity": 0.8
+        "fill-extrusion-opacity": 0.85
       }
     });
     state.buildingLayerIds = ["building-3d-fallback"];
@@ -142,7 +139,7 @@ function setup3DBuildingsLayer() {
 }
 
 /**
- * Mengatur visibilitas layer bangunan 3D sesuai mode 2D atau 3D yang sedang aktif.
+ * Mengatur tampil/sembunyinya bangunan 3D sesuai mode 2D atau 3D.
  */
 function apply3DVisibility() {
   const visibility = state.is3D ? "visible" : "none";
@@ -154,7 +151,7 @@ function apply3DVisibility() {
 }
 
 /**
- * Mengganti tampilan peta antara mode 3D (kamera miring + bangunan 3D) dan 2D (tegak lurus).
+ * Mengganti sudut kamera peta antara 3D (pitch 55) dan 2D (pitch 0).
  */
 function toggle3DMode() {
   state.is3D = !state.is3D;
@@ -170,264 +167,47 @@ function toggle3DMode() {
 }
 
 /**
- * Menampilkan atau menyembunyikan pesan loading saat aplikasi menunggu respons OSRM.
+ * Menunggu hingga style peta selesai dimuat sebelum menambah layer garis rute.
  */
-function setLoading(loading, message = "Memuat rute dari OSRM...") {
-  state.isLoading = loading;
-  if (loading) {
-    ui.statusBanner.textContent = message;
-    ui.statusBanner.classList.remove("hidden");
-    ui.errorBanner.classList.add("hidden");
-  } else {
-    ui.statusBanner.classList.add("hidden");
+function ensureMapReady() {
+  if (state.mapLoaded || map.isStyleLoaded()) {
+    state.mapLoaded = true;
+    return Promise.resolve();
   }
-  updateControlStates();
-}
-
-/**
- * Menampilkan pesan kesalahan di panel samping apabila OSRM gagal atau input tidak valid.
- */
-function showError(message) {
-  ui.errorBanner.textContent = message;
-  ui.errorBanner.classList.remove("hidden");
-}
-
-/**
- * Menyembunyikan pesan kesalahan.
- */
-function clearError() {
-  ui.errorBanner.textContent = "";
-  ui.errorBanner.classList.add("hidden");
-}
-
-/**
- * Memperbarui status aktif/nonaktif seluruh tombol berdasarkan jumlah titik dan loading.
- */
-function updateControlStates() {
-  const hasPoints = Boolean(state.pickup);
-  const enoughDestinations = state.destinations.length >= 2;
-  const hasRouteForAnimation = state.animation.coords.length >= 2;
-
-  ui.btnDemo.disabled = state.isLoading;
-  ui.btnReset.disabled = state.isLoading || !hasPoints;
-  ui.btnSequential.disabled = state.isLoading || !enoughDestinations;
-  ui.btnGreedy.disabled = state.isLoading || !enoughDestinations;
-  ui.btnCompare.disabled = state.isLoading || !enoughDestinations;
-  ui.btnPlayPause.disabled = state.isLoading || !hasRouteForAnimation;
-
-  ui.btnSequential.classList.toggle("is-active", state.activeMode === "sequential");
-  ui.btnGreedy.classList.toggle("is-active", state.activeMode === "greedy");
-  ui.btnCompare.classList.toggle("is-active", state.activeMode === "compare");
-
-  if (!state.pickup) {
-    ui.mapHint.innerHTML = "Klik peta untuk menentukan <strong>Titik Jemput (P)</strong>";
-  } else if (state.destinations.length < 2) {
-    ui.mapHint.innerHTML = `Tambahkan minimal <strong>${2 - state.destinations.length} tujuan</strong> lagi`;
-  } else if (state.destinations.length < MAX_DESTINATIONS) {
-    ui.mapHint.innerHTML = "Klik peta untuk menambah tujuan (maks 5), atau pilih mode rute";
-  } else {
-    ui.mapHint.innerHTML = "Maksimal 5 tujuan tercapai. Pilih mode rute di panel.";
-  }
-
-  ui.validationNote.classList.toggle("hidden", enoughDestinations);
-}
-
-/**
- * Merender daftar titik (Jemput + Tujuan) di panel samping.
- */
-function renderPointsList() {
-  const allPoints = getAllPoints();
-  ui.pointCounter.textContent = `${allPoints.length} / ${MAX_DESTINATIONS + 1} titik`;
-
-  if (allPoints.length === 0) {
-    ui.pointsList.innerHTML =
-      '<li class="empty-state">Belum ada titik. Klik peta atau tekan Load Demo.</li>';
-    return;
-  }
-
-  ui.pointsList.innerHTML = allPoints
-    .map((point, index) => {
-      const isPickup = index === 0;
-      const badgeText = isPickup ? "P" : String(index);
-      const badgeClass = isPickup ? "pickup" : "destination";
-      const title = point.label || (isPickup ? "Titik Jemput" : `Tujuan ${index}`);
-      return `
-        <li class="point-item">
-          <div class="point-left">
-            <span class="point-badge ${badgeClass}">${badgeText}</span>
-            <span>${title}</span>
-          </div>
-          <span class="point-coords">${point.lat.toFixed(4)}, ${point.lng.toFixed(4)}</span>
-        </li>
-      `;
-    })
-    .join("");
-}
-
-/**
- * Menambahkan marker titik jemput (P) dan tujuan (1-5) di peta.
- */
-function renderMarkers() {
-  state.markers.forEach((marker) => marker.remove());
-  state.markers = [];
-
-  getAllPoints().forEach((point, index) => {
-    const el = document.createElement("div");
-    el.className = `map-marker ${index === 0 ? "pickup" : "destination"}`;
-    el.textContent = index === 0 ? "P" : String(index);
-    el.addEventListener("click", (e) => e.stopPropagation());
-
-    const marker = new maplibregl.Marker({ element: el })
-      .setLngLat([point.lng, point.lat])
-      .addTo(map);
-    state.markers.push(marker);
+  return new Promise((resolve) => {
+    map.once("load", () => {
+      state.mapLoaded = true;
+      resolve();
+    });
   });
 }
 
 /**
- * Menghapus semua layer garis rute (baik rute utama maupun garis pembanding) dari peta.
+ * Mengatur zoom agar semua titik terlihat di layar dengan sudut kamera aktif.
  */
-function clearRouteLayers() {
-  [...state.legLayerIds, ...state.comparisonLayerIds].forEach((id) => {
-    if (map.getLayer(id)) {
-      map.removeLayer(id);
-    }
-    if (map.getSource(id)) {
-      map.removeSource(id);
-    }
+function fitMapToPoints(points) {
+  if (points.length === 0) {
+    return;
+  }
+  const bounds = new maplibregl.LngLatBounds();
+  points.forEach((p) => bounds.extend([p.lng, p.lat]));
+  map.fitBounds(bounds, {
+    padding: 75,
+    maxZoom: 16,
+    pitch: state.is3D ? PITCH_3D : 0,
+    bearing: state.is3D ? BEARING_3D : 0,
+    duration: 700
   });
-  state.legLayerIds = [];
-  state.comparisonLayerIds = [];
 }
 
-/**
- * Menghentikan dan mereset animasi marker kendaraan beserta tampilannya.
+/* === BAGIAN 3: Permintaan Data Jalan ke Server OSRM ===
+ * Poin demo: Ada 2 endpoint OSRM yang dipakai:
+ * 1. /table -> mengambil matriks jarak antar semua titik untuk algoritma Greedy.
+ * 2. /route -> mengambil bentuk garis jalan asli (GeoJSON) tiap segmen.
  */
-function resetVehicleAnimation() {
-  if (state.animation.rafId !== null) {
-    cancelAnimationFrame(state.animation.rafId);
-    state.animation.rafId = null;
-  }
-  if (state.animation.marker) {
-    state.animation.marker.remove();
-    state.animation.marker = null;
-  }
-
-  state.animation.coords = [];
-  state.animation.progress = 0;
-  state.animation.isPlaying = false;
-  state.animation.lastFrameTime = null;
-
-  ui.btnPlayPause.textContent = "Putar";
-  ui.animationLabel.textContent = "Animasi kendaraan siap";
-  ui.animationProgress.style.width = "0%";
-  updateControlStates();
-}
 
 /**
- * Menyiapkan marker kendaraan di titik awal rute yang baru selesai dihitung.
- */
-function setupVehicleAnimation(legResults, totalDistance) {
-  resetVehicleAnimation();
-
-  const coords = flattenRouteCoordinates(legResults);
-  if (coords.length < 2) {
-    return;
-  }
-
-  // Durasi animasi disesuaikan dengan total jarak agar terasa wajar (6 hingga 18 detik).
-  const durationMs = Math.min(18000, Math.max(6000, totalDistance * 3));
-  state.animation.coords = coords;
-  state.animation.durationMs = durationMs;
-  state.animation.progress = 0;
-
-  const el = document.createElement("div");
-  el.className = "vehicle-marker";
-  el.setAttribute("aria-label", "Posisi kendaraan");
-  el.innerHTML =
-    '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">' +
-    '<path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/>' +
-    "</svg>";
-
-  state.animation.marker = new maplibregl.Marker({ element: el })
-    .setLngLat(coords[0])
-    .addTo(map);
-
-  updateControlStates();
-}
-
-/**
- * Menjalankan satu frame animasi kendaraan dan menjadwalkan frame berikutnya.
- */
-function stepVehicleAnimation(timestamp) {
-  if (!state.animation.isPlaying) {
-    return;
-  }
-
-  if (state.animation.lastFrameTime === null) {
-    state.animation.lastFrameTime = timestamp;
-  }
-
-  const deltaMs = timestamp - state.animation.lastFrameTime;
-  state.animation.lastFrameTime = timestamp;
-  state.animation.progress += deltaMs / state.animation.durationMs;
-
-  if (state.animation.progress >= 1) {
-    state.animation.progress = 1;
-    state.animation.isPlaying = false;
-    state.animation.rafId = null;
-    ui.btnPlayPause.textContent = "Putar";
-    ui.animationLabel.textContent = "Perjalanan selesai";
-  }
-
-  const pos = interpolatePositionAlongPath(
-    state.animation.coords,
-    state.animation.progress
-  );
-  if (pos && state.animation.marker) {
-    state.animation.marker.setLngLat(pos);
-  }
-  ui.animationProgress.style.width = `${Math.round(state.animation.progress * 100)}%`;
-
-  if (state.animation.isPlaying) {
-    state.animation.rafId = requestAnimationFrame(stepVehicleAnimation);
-  }
-}
-
-/**
- * Mengubah status animasi kendaraan antara Putar (Play) dan Jeda (Pause).
- */
-function togglePlayPause() {
-  if (state.animation.coords.length < 2) {
-    return;
-  }
-
-  if (state.animation.isPlaying) {
-    state.animation.isPlaying = false;
-    state.animation.lastFrameTime = null;
-    if (state.animation.rafId !== null) {
-      cancelAnimationFrame(state.animation.rafId);
-      state.animation.rafId = null;
-    }
-    ui.btnPlayPause.textContent = "Putar";
-    ui.animationLabel.textContent = "Animasi dijeda";
-    return;
-  }
-
-  // Jika sebelumnya sudah mencapai tujuan akhir, mulai ulang dari titik jemput.
-  if (state.animation.progress >= 1) {
-    state.animation.progress = 0;
-  }
-
-  state.animation.isPlaying = true;
-  state.animation.lastFrameTime = null;
-  ui.btnPlayPause.textContent = "Jeda";
-  ui.animationLabel.textContent = "Kendaraan bergerak...";
-  state.animation.rafId = requestAnimationFrame(stepVehicleAnimation);
-}
-
-/**
- * Mengambil matriks jarak jalan antar semua titik dari endpoint OSRM /table.
+ * Mengambil matriks jarak jalan antar semua titik dari OSRM /table.
  */
 async function fetchDistanceMatrix(points) {
   const coordsText = points.map((p) => `${p.lng},${p.lat}`).join(";");
@@ -446,7 +226,7 @@ async function fetchDistanceMatrix(points) {
 }
 
 /**
- * Mengambil geometri jalan GeoJSON dan jarak aktual per segmen dari endpoint OSRM /route.
+ * Mengambil geometri GeoJSON dan jarak aktual per segmen dari OSRM /route.
  */
 async function fetchLegGeometries(order, points) {
   const requests = [];
@@ -481,127 +261,13 @@ async function fetchLegGeometries(order, points) {
   return Promise.all(requests);
 }
 
-/**
- * Memastikan style peta MapLibre sudah selesai dimuat sebelum menambah layer rute.
+/* === BAGIAN 4: Eksekusi Mode Rute (Sesuai Urutan, Greedy, & Bandingkan) ===
+ * Poin demo: Menghubungkan data OSRM dengan fungsi di algorithm.js,
+ * lalu menampilkan hasilnya ke peta dan panel samping.
  */
-function ensureMapReady() {
-  if (state.mapLoaded || map.isStyleLoaded()) {
-    state.mapLoaded = true;
-    return Promise.resolve();
-  }
-  return new Promise((resolve) => {
-    map.once("load", () => {
-      state.mapLoaded = true;
-      resolve();
-    });
-  });
-}
 
 /**
- * Menggambar setiap segmen rute di peta dengan warna unik dan garis pembanding opsional.
- */
-function drawColoredRouteLegs(legResults, ghostLegs = null) {
-  clearRouteLayers();
-
-  // Jika mode Bandingkan aktif, gambar rute Sesuai Urutan sebagai garis putus-putus abu-abu di bawah rute utama.
-  if (Array.isArray(ghostLegs)) {
-    ghostLegs.forEach((leg, idx) => {
-      const id = `compare-leg-${idx}`;
-      map.addSource(id, {
-        type: "geojson",
-        data: { type: "Feature", geometry: leg.geometry }
-      });
-      map.addLayer({
-        id,
-        type: "line",
-        source: id,
-        layout: { "line-join": "round", "line-cap": "round" },
-        paint: {
-          "line-color": "#475569",
-          "line-width": 4,
-          "line-dasharray": [2, 2],
-          "line-opacity": 0.75
-        }
-      });
-      state.comparisonLayerIds.push(id);
-    });
-  }
-
-  legResults.forEach((leg, idx) => {
-    const id = `route-leg-${idx}`;
-    const color = LEG_COLORS[idx % LEG_COLORS.length];
-
-    map.addSource(id, {
-      type: "geojson",
-      data: { type: "Feature", geometry: leg.geometry }
-    });
-
-    map.addLayer({
-      id,
-      type: "line",
-      source: id,
-      layout: { "line-join": "round", "line-cap": "round" },
-      paint: {
-        "line-color": color,
-        "line-width": 5.5,
-        "line-opacity": 0.92
-      }
-    });
-
-    state.legLayerIds.push(id);
-  });
-
-  fitMapToPoints(getAllPoints());
-}
-
-/**
- * Mengatur zoom peta agar seluruh titik terlihat sambil mempertahankan sudut kamera 2D/3D.
- */
-function fitMapToPoints(points) {
-  if (points.length === 0) {
-    return;
-  }
-  const bounds = new maplibregl.LngLatBounds();
-  points.forEach((p) => bounds.extend([p.lng, p.lat]));
-  map.fitBounds(bounds, {
-    padding: 75,
-    maxZoom: 16,
-    pitch: state.is3D ? PITCH_3D : 0,
-    bearing: state.is3D ? BEARING_3D : 0,
-    duration: 700
-  });
-}
-
-/**
- * Menampilkan urutan kunjungan dan daftar warna segmen di panel samping.
- */
-function renderRouteResult(title, summary) {
-  ui.resultTitle.textContent = title;
-  ui.resultTotal.textContent = formatDistance(summary.totalDistance);
-
-  const orderLabels = summary.order.map((idx) => (idx === 0 ? "Jemput" : `${idx}`));
-  ui.visitOrder.textContent = `Urutan: ${orderLabels.join(" → ")}`;
-
-  ui.legsList.innerHTML = summary.legs
-    .map((leg, idx) => {
-      const color = LEG_COLORS[idx % LEG_COLORS.length];
-      return `
-        <li class="leg-item">
-          <div class="leg-left">
-            <span class="leg-swatch" style="background:${color}"></span>
-            <span>${getPointShortName(leg.fromIndex)} → ${getPointShortName(leg.toIndex)}</span>
-          </div>
-          <span class="leg-distance">${formatDistance(leg.distance)}</span>
-        </li>
-      `;
-    })
-    .join("");
-
-  ui.resultCard.classList.remove("hidden");
-}
-
-/**
- * Menjalankan perhitungan rute untuk satu mode ("sequential" atau "greedy").
+ * Menjalankan mode "Sesuai Urutan" atau "Otomatis (Greedy)".
  */
 async function runSingleMode(mode) {
   const points = getAllPoints();
@@ -639,7 +305,7 @@ async function runSingleMode(mode) {
 }
 
 /**
- * Menjalankan mode Bandingkan: menghitung kedua rute dan menampilkan total jarak serta selisihnya.
+ * Menjalankan mode "Bandingkan": menghitung kedua mode lalu menampilkan selisihnya.
  */
 async function runCompareMode() {
   const points = getAllPoints();
@@ -678,6 +344,9 @@ async function runCompareMode() {
     ui.cmpGreedyTotal.textContent = formatDistance(greedyTotal);
     ui.cmpGreedyOrder.textContent = greedyOrder.map((i) => (i === 0 ? "P" : i)).join(" → ");
 
+    ui.cmpSeqBox.classList.toggle("is-winner", diffInfo.fasterMode === "sequential");
+    ui.cmpGreedyBox.classList.toggle("is-winner", diffInfo.fasterMode === "greedy");
+
     if (diffInfo.fasterMode === "greedy") {
       ui.cmpDiff.textContent =
         `Selisih: ${formatDistance(diffInfo.difference)} (${diffInfo.percentDiff.toFixed(1)}%) — ` +
@@ -698,8 +367,370 @@ async function runCompareMode() {
   }
 }
 
+/* === BAGIAN 5: Pembaruan UI Panel, Marker, & Garis Rute Berwarna ===
+ * Poin demo: Mengelola status tombol (nonaktif jika titik kurang), menampilkan
+ * daftar titik, menggambar marker P/1..5, dan mewarnai tiap segmen di peta & panel.
+ */
+
 /**
- * Menangani klik peta untuk menambahkan Titik Jemput lalu maksimal 5 Tujuan.
+ * Menggabungkan Titik Jemput (indeks 0) dengan daftar Tujuan (indeks 1..N).
+ */
+function getAllPoints() {
+  return state.pickup ? [state.pickup, ...state.destinations] : [];
+}
+
+/**
+ * Mengembalikan nama singkat titik ("Jemput" atau "Tujuan X").
+ */
+function getPointShortName(index) {
+  return index === 0 ? "Jemput" : `Tujuan ${index}`;
+}
+
+/**
+ * Menampilkan atau menyembunyikan indikator loading saat menunggu server OSRM.
+ */
+function setLoading(loading, message = "Memuat rute dari OSRM...") {
+  state.isLoading = loading;
+  if (loading) {
+    ui.statusText.textContent = message;
+    ui.statusBanner.classList.remove("hidden");
+    ui.errorBanner.classList.add("hidden");
+  } else {
+    ui.statusBanner.classList.add("hidden");
+  }
+  updateControlStates();
+}
+
+/**
+ * Menampilkan pesan error apabila jaringan/OSRM bermasalah atau batas titik tercapai.
+ */
+function showError(message) {
+  ui.errorBanner.textContent = message;
+  ui.errorBanner.classList.remove("hidden");
+}
+
+/**
+ * Menghapus pesan error yang sedang tampil.
+ */
+function clearError() {
+  ui.errorBanner.textContent = "";
+  ui.errorBanner.classList.add("hidden");
+}
+
+/**
+ * Mengatur tombol aktif/nonaktif dan teks petunjuk sesuai jumlah titik saat ini.
+ */
+function updateControlStates() {
+  const hasPoints = Boolean(state.pickup);
+  const enoughDestinations = state.destinations.length >= 2;
+  const hasRouteForAnimation = state.animation.coords.length >= 2;
+
+  ui.btnDemo.disabled = state.isLoading;
+  ui.btnReset.disabled = state.isLoading || !hasPoints;
+  ui.btnSequential.disabled = state.isLoading || !enoughDestinations;
+  ui.btnGreedy.disabled = state.isLoading || !enoughDestinations;
+  ui.btnCompare.disabled = state.isLoading || !enoughDestinations;
+  ui.btnPlayPause.disabled = state.isLoading || !hasRouteForAnimation;
+
+  ui.btnSequential.classList.toggle("is-active", state.activeMode === "sequential");
+  ui.btnGreedy.classList.toggle("is-active", state.activeMode === "greedy");
+  ui.btnCompare.classList.toggle("is-active", state.activeMode === "compare");
+
+  if (!state.pickup) {
+    ui.mapHint.innerHTML = "Klik peta untuk menentukan <strong>Titik Jemput (P)</strong>";
+  } else if (state.destinations.length < 2) {
+    ui.mapHint.innerHTML = `Tambahkan minimal <strong>${2 - state.destinations.length} tujuan</strong> lagi`;
+  } else if (state.destinations.length < MAX_DESTINATIONS) {
+    ui.mapHint.innerHTML = "Klik peta untuk menambah tujuan (maks 5), atau pilih mode rute";
+  } else {
+    ui.mapHint.innerHTML = "Maksimal 5 tujuan tercapai. Pilih mode rute di panel.";
+  }
+
+  ui.validationNote.classList.toggle("hidden", enoughDestinations);
+}
+
+/**
+ * Merender daftar Titik Jemput dan Tujuan pada panel samping.
+ */
+function renderPointsList() {
+  const allPoints = getAllPoints();
+  ui.pointCounter.textContent = `${allPoints.length} / ${MAX_DESTINATIONS + 1} titik`;
+
+  if (allPoints.length === 0) {
+    ui.pointsList.innerHTML =
+      '<li class="empty-state">Belum ada titik. Klik peta atau tekan Load Demo.</li>';
+    return;
+  }
+
+  ui.pointsList.innerHTML = allPoints
+    .map((point, index) => {
+      const isPickup = index === 0;
+      const badgeText = isPickup ? "P" : String(index);
+      const badgeClass = isPickup ? "pickup" : "destination";
+      const title = point.label || (isPickup ? "Titik Jemput" : `Tujuan ${index}`);
+      return `
+        <li class="point-item">
+          <div class="point-left">
+            <span class="point-badge ${badgeClass}">${badgeText}</span>
+            <span>${title}</span>
+          </div>
+          <span class="point-coords">${point.lat.toFixed(4)}, ${point.lng.toFixed(4)}</span>
+        </li>
+      `;
+    })
+    .join("");
+}
+
+/**
+ * Menampilkan marker pin di peta untuk Titik Jemput (P) dan Tujuan (1–5).
+ */
+function renderMarkers() {
+  state.markers.forEach((marker) => marker.remove());
+  state.markers = [];
+
+  getAllPoints().forEach((point, index) => {
+    const el = document.createElement("div");
+    el.className = `map-marker ${index === 0 ? "pickup" : "destination"}`;
+    el.textContent = index === 0 ? "P" : String(index);
+    el.addEventListener("click", (e) => e.stopPropagation());
+
+    const marker = new maplibregl.Marker({ element: el })
+      .setLngLat([point.lng, point.lat])
+      .addTo(map);
+    state.markers.push(marker);
+  });
+}
+
+/**
+ * Menghapus semua garis rute yang ada di peta sebelum menggambar rute baru.
+ */
+function clearRouteLayers() {
+  [...state.legLayerIds, ...state.comparisonLayerIds].forEach((id) => {
+    if (map.getLayer(id)) {
+      map.removeLayer(id);
+    }
+    if (map.getSource(id)) {
+      map.removeSource(id);
+    }
+  });
+  state.legLayerIds = [];
+  state.comparisonLayerIds = [];
+}
+
+/**
+ * Menggambar tiap segmen jalan dengan warna berbeda sesuai daftar pada panel samping.
+ */
+function drawColoredRouteLegs(legResults, ghostLegs = null) {
+  clearRouteLayers();
+
+  if (Array.isArray(ghostLegs)) {
+    ghostLegs.forEach((leg, idx) => {
+      const id = `compare-leg-${idx}`;
+      map.addSource(id, {
+        type: "geojson",
+        data: { type: "Feature", geometry: leg.geometry }
+      });
+      map.addLayer({
+        id,
+        type: "line",
+        source: id,
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: {
+          "line-color": "#0f2347",
+          "line-width": 4,
+          "line-dasharray": [2, 2],
+          "line-opacity": 0.55
+        }
+      });
+      state.comparisonLayerIds.push(id);
+    });
+  }
+
+  legResults.forEach((leg, idx) => {
+    const id = `route-leg-${idx}`;
+    const color = LEG_COLORS[idx % LEG_COLORS.length];
+
+    map.addSource(id, {
+      type: "geojson",
+      data: { type: "Feature", geometry: leg.geometry }
+    });
+
+    map.addLayer({
+      id,
+      type: "line",
+      source: id,
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: {
+        "line-color": color,
+        "line-width": 5.5,
+        "line-opacity": 0.94
+      }
+    });
+
+    state.legLayerIds.push(id);
+  });
+
+  fitMapToPoints(getAllPoints());
+}
+
+/**
+ * Menampilkan urutan kunjungan dan daftar jarak per segmen dengan warna serasi.
+ */
+function renderRouteResult(title, summary) {
+  ui.resultTitle.textContent = title;
+  ui.resultTotal.textContent = formatDistance(summary.totalDistance);
+
+  const orderLabels = summary.order.map((idx) => (idx === 0 ? "Jemput" : `${idx}`));
+  ui.visitOrder.textContent = `Urutan: ${orderLabels.join(" → ")}`;
+
+  ui.legsList.innerHTML = summary.legs
+    .map((leg, idx) => {
+      const color = LEG_COLORS[idx % LEG_COLORS.length];
+      return `
+        <li class="leg-item">
+          <div class="leg-left">
+            <span class="leg-swatch" style="background:${color}"></span>
+            <span>${getPointShortName(leg.fromIndex)} → ${getPointShortName(leg.toIndex)}</span>
+          </div>
+          <span class="leg-distance">${formatDistance(leg.distance)}</span>
+        </li>
+      `;
+    })
+    .join("");
+
+  ui.resultCard.classList.remove("hidden");
+}
+
+/* === BAGIAN 6: Animasi Kendaraan & Event Klik Pengguna ===
+ * Poin demo: Menggerakkan marker kendaraan sepanjang koordinat rute dengan
+ * requestAnimationFrame (tombol Putar/Jeda), serta menangani klik peta, Demo, dan Reset.
+ */
+
+/**
+ * Menghentikan animasi dan menghapus marker kendaraan dari peta.
+ */
+function resetVehicleAnimation() {
+  if (state.animation.rafId !== null) {
+    cancelAnimationFrame(state.animation.rafId);
+    state.animation.rafId = null;
+  }
+  if (state.animation.marker) {
+    state.animation.marker.remove();
+    state.animation.marker = null;
+  }
+
+  state.animation.coords = [];
+  state.animation.progress = 0;
+  state.animation.isPlaying = false;
+  state.animation.lastFrameTime = null;
+
+  ui.btnPlayPause.textContent = "Putar";
+  ui.animationLabel.textContent = "Animasi kendaraan siap";
+  ui.animationProgress.style.width = "0%";
+  updateControlStates();
+}
+
+/**
+ * Menempatkan marker kendaraan di awal rute setelah rute selesai dihitung.
+ */
+function setupVehicleAnimation(legResults, totalDistance) {
+  resetVehicleAnimation();
+
+  const coords = flattenRouteCoordinates(legResults);
+  if (coords.length < 2) {
+    return;
+  }
+
+  state.animation.coords = coords;
+  state.animation.durationMs = Math.min(18000, Math.max(6000, totalDistance * 3));
+  state.animation.progress = 0;
+
+  const el = document.createElement("div");
+  el.className = "vehicle-marker";
+  el.setAttribute("aria-label", "Posisi kendaraan");
+  el.innerHTML =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">' +
+    '<path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/>' +
+    "</svg>";
+
+  state.animation.marker = new maplibregl.Marker({ element: el })
+    .setLngLat(coords[0])
+    .addTo(map);
+
+  updateControlStates();
+}
+
+/**
+ * Memperbarui posisi marker kendaraan di setiap frame animasi.
+ */
+function stepVehicleAnimation(timestamp) {
+  if (!state.animation.isPlaying) {
+    return;
+  }
+
+  if (state.animation.lastFrameTime === null) {
+    state.animation.lastFrameTime = timestamp;
+  }
+
+  const deltaMs = timestamp - state.animation.lastFrameTime;
+  state.animation.lastFrameTime = timestamp;
+  state.animation.progress += deltaMs / state.animation.durationMs;
+
+  if (state.animation.progress >= 1) {
+    state.animation.progress = 1;
+    state.animation.isPlaying = false;
+    state.animation.rafId = null;
+    ui.btnPlayPause.textContent = "Putar";
+    ui.animationLabel.textContent = "Perjalanan selesai";
+  }
+
+  const pos = interpolatePositionAlongPath(
+    state.animation.coords,
+    state.animation.progress
+  );
+  if (pos && state.animation.marker) {
+    state.animation.marker.setLngLat(pos);
+  }
+  ui.animationProgress.style.width = `${Math.round(state.animation.progress * 100)}%`;
+
+  if (state.animation.isPlaying) {
+    state.animation.rafId = requestAnimationFrame(stepVehicleAnimation);
+  }
+}
+
+/**
+ * Memulai atau menjeda animasi kendaraan.
+ */
+function togglePlayPause() {
+  if (state.animation.coords.length < 2) {
+    return;
+  }
+
+  if (state.animation.isPlaying) {
+    state.animation.isPlaying = false;
+    state.animation.lastFrameTime = null;
+    if (state.animation.rafId !== null) {
+      cancelAnimationFrame(state.animation.rafId);
+      state.animation.rafId = null;
+    }
+    ui.btnPlayPause.textContent = "Putar";
+    ui.animationLabel.textContent = "Animasi dijeda";
+    return;
+  }
+
+  if (state.animation.progress >= 1) {
+    state.animation.progress = 0;
+  }
+
+  state.animation.isPlaying = true;
+  state.animation.lastFrameTime = null;
+  ui.btnPlayPause.textContent = "Jeda";
+  ui.animationLabel.textContent = "Kendaraan bergerak...";
+  state.animation.rafId = requestAnimationFrame(stepVehicleAnimation);
+}
+
+/**
+ * Menambahkan Titik Jemput pada klik pertama dan 1–5 Tujuan pada klik berikutnya.
  */
 function handleMapClick(event) {
   if (state.isLoading) {
@@ -731,7 +762,7 @@ function handleMapClick(event) {
 }
 
 /**
- * Mengisi peta dengan titik contoh di sekitar kampus ITS Surabaya.
+ * Memuat titik contoh di sekitar kampus ITS Surabaya.
  */
 function loadDemoPoints() {
   if (state.isLoading) {
@@ -754,7 +785,7 @@ function loadDemoPoints() {
 }
 
 /**
- * Menghapus semua titik, rute, dan animasi lalu mengembalikan peta ke posisi awal.
+ * Menghapus seluruh titik, garis rute, dan animasi untuk memulai ulang.
  */
 function resetAll() {
   if (state.isLoading) {
@@ -784,7 +815,7 @@ function resetAll() {
   });
 }
 
-// Daftarkan event listener peta dan tombol antarmuka.
+// Menghubungkan event peta dan seluruh tombol di panel kontrol.
 map.on("load", setup3DBuildingsLayer);
 map.on("click", handleMapClick);
 
@@ -796,6 +827,6 @@ ui.btnGreedy.addEventListener("click", () => runSingleMode("greedy"));
 ui.btnCompare.addEventListener("click", runCompareMode);
 ui.btnPlayPause.addEventListener("click", togglePlayPause);
 
-// Inisialisasi tampilan awal.
+// Tampilan awal saat halaman pertama kali dibuka.
 renderPointsList();
 updateControlStates();
