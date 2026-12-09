@@ -105,3 +105,17 @@ Maka:
 - **Urutan `P → B → A`** menempuh `120 m + 150 m` → Total **`270 m`**.
 
 Karena itulah fitur **Bandingkan** selalu menghitung selisih secara objektif dan bisa menampilkan bahwa **Sesuai Urutan** lebih pendek pada kondisi tertentu.
+
+---
+
+## Video Demo
+
+Rekaman demo aplikasi dapat dilihat langsung melalui file berikut:  
+▶ **[Tonton Video Demo (`Video/Video.mp4`)](./Video/Video.mp4)**
+
+---
+
+## Video Demo
+
+Rekaman demo aplikasi dapat dilihat langsung melalui file berikut:  
+▶ **[Tonton Video Demo (`Video/Video.mp4`)](./Video/Video.mp4)**
