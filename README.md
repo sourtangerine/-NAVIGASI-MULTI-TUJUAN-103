@@ -110,5 +110,7 @@ Karena itulah fitur **Bandingkan** selalu menghitung selisih secara objektif dan
 
 ## Video Demo
 
-Rekaman demo aplikasi dapat dilihat langsung melalui file berikut:  
-▶ **[Tonton Video Demo (`Video/Video.mp4`)](./Video/Video.mp4)**
+<video src="./Video/Video.mp4" controls width="100%" preload="metadata">
+  Pemutar video tidak didukung di viewer ini. Buka atau unduh video langsung di
+  <a href="./Video/Video.mp4">Video/Video.mp4</a>.
+</video>
